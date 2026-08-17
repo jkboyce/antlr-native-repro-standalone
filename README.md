@@ -1,4 +1,4 @@
-# antlr-kotlin-native-repro
+# antlr-native-repro-standalone
 
 **ANTLR-independent** variant of
 [antlr-native-repro](https://github.com/jkboyce/antlr-native-repro): same

@@ -1,4 +1,4 @@
-rootProject.name = "antlr-kotlin-native-repro"
+rootProject.name = "antlr-native-repro-standalone"
 
 pluginManagement {
     repositories {
