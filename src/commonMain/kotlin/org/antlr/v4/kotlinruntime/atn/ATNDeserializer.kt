@@ -520,17 +520,12 @@ public open class ATNDeserializer(private val deserializationOptions: ATNDeseria
     return s
   }
 
+  // The individual LexerXxxAction implementations were vendored out: the
+  // repro's grammar has no lexer commands (no `-> skip`, `-> channel`,
+  // custom actions, etc.), so no serialized ATN this repro deserializes
+  // will ever contain a lexer action, and this is never called.
   protected open fun lexerActionFactory(type: LexerActionType, data1: Int, data2: Int): LexerAction =
-    when (type) {
-      LexerActionType.CHANNEL -> LexerChannelAction(data1)
-      LexerActionType.CUSTOM -> LexerCustomAction(data1, data2)
-      LexerActionType.MODE -> LexerModeAction(data1)
-      LexerActionType.MORE -> LexerMoreAction
-      LexerActionType.POP_MODE -> LexerPopModeAction
-      LexerActionType.PUSH_MODE -> LexerPushModeAction(data1)
-      LexerActionType.SKIP -> LexerSkipAction
-      LexerActionType.TYPE -> LexerTypeAction(data1)
-    }
+    error("Lexer actions are not supported in this trimmed repro (type=$type)")
 
   /**
    * Convert a list of chars (16 uint) that represent a serialized and compressed list of ints for an ATN.
