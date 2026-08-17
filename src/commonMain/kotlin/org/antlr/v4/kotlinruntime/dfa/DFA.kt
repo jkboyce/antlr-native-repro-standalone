@@ -122,24 +122,11 @@ public open class DFA(
     return result
   }
 
-  override fun toString(): String =
-    toString(VocabularyImpl.EMPTY_VOCABULARY)
+  // Debug-string serializers (DFASerializer / LexerDFASerializer) were
+  // vendored out; unused by the repro.
+  override fun toString(): String = ""
 
-  public fun toString(vocabulary: Vocabulary): String {
-    if (s0 == null) {
-      return ""
-    }
+  public fun toString(vocabulary: Vocabulary): String = ""
 
-    val serializer = DFASerializer(this, vocabulary)
-    return serializer.toString()
-  }
-
-  public fun toLexerString(): String {
-    if (s0 == null) {
-      return ""
-    }
-
-    val serializer = LexerDFASerializer(this)
-    return serializer.toString()
-  }
+  public fun toLexerString(): String = ""
 }

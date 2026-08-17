@@ -3,7 +3,6 @@
 
 package org.antlr.v4.kotlinruntime.atn
 
-import org.antlr.v4.kotlinruntime.ParserInterpreter
 import org.antlr.v4.kotlinruntime.dfa.DFA
 
 public class StarLoopEntryState : DecisionState() {

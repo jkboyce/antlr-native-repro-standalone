@@ -3,14 +3,12 @@
 
 package org.antlr.v4.kotlinruntime.misc
 
-import org.antlr.v4.kotlinruntime.BailErrorStrategy
 import org.antlr.v4.kotlinruntime.RecognitionException
 
 /**
  * This exception is thrown to cancel a parsing operation. This exception does
  * not extend [RecognitionException], allowing it to bypass the standard
- * error recovery mechanisms. [BailErrorStrategy] throws this exception in
- * response to a parse error.
+ * error recovery mechanisms.
  *
  * @author Sam Harwell
  */

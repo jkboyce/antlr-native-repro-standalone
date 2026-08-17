@@ -8,8 +8,6 @@ import com.strumenta.antlrkotlin.runtime.WeakHashMap
 import com.strumenta.antlrkotlin.runtime.synchronized
 import org.antlr.v4.kotlinruntime.atn.ATN
 import org.antlr.v4.kotlinruntime.atn.ATNSimulator
-import org.antlr.v4.kotlinruntime.atn.DecisionInfo
-import org.antlr.v4.kotlinruntime.atn.ParseInfo
 import org.antlr.v4.kotlinruntime.misc.Utils
 
 @Suppress("MemberVisibilityCanBePrivate")
@@ -136,15 +134,6 @@ public abstract class Recognizer<Symbol, ATNInterpreter : ATNSimulator> {
    * The [ATN] used by the recognizer for prediction.
    */
   public abstract val atn: ATN
-
-  /**
-   * If profiling during the parse/lex, this will return [DecisionInfo] records
-   * for each decision in recognizer in a [ParseInfo] object.
-   *
-   * @since 4.3
-   */
-  public open val parseInfo: ParseInfo?
-    get() = null
 
   public val errorListeners: List<ANTLRErrorListener>
     get() = _listeners

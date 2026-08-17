@@ -9,8 +9,6 @@ import org.antlr.v4.kotlinruntime.atn.*
 import org.antlr.v4.kotlinruntime.misc.IntegerStack
 import org.antlr.v4.kotlinruntime.misc.IntervalSet
 import org.antlr.v4.kotlinruntime.tree.*
-import org.antlr.v4.kotlinruntime.tree.pattern.ParseTreePattern
-import org.antlr.v4.kotlinruntime.tree.pattern.ParseTreePatternMatcher
 
 /**
  * This is all the parsing support code essentially; most of it is error recovery stuff.
@@ -250,16 +248,6 @@ public abstract class Parser(input: TokenStream) : Recognizer<Token, ParserATNSi
   public val sourceName: String
     get() = _input.sourceName
 
-  override val parseInfo: ParseInfo?
-    get() {
-      val interp = interpreter
-      return if (interp is ProfilingATNSimulator) {
-        ParseInfo(interp)
-      } else {
-        null
-      }
-    }
-
   /**
    * During a parse is sometimes useful to listen in on the rule entry and exit
    * events as well as token matches. This is for quick and dirty debugging.
@@ -466,41 +454,6 @@ public abstract class Parser(input: TokenStream) : Recognizer<Token, ParserATNSi
       context!!.exitRule(listener)
       listener.exitEveryRule(context!!)
     }
-  }
-
-  /**
-   * The preferred method of getting a tree pattern.
-   *
-   * For example, here's a sample use:
-   *
-   * ```
-   * val t: ParseTree = parser.expr()
-   * val p: ParseTreePattern = parser.compileParseTreePattern("<ID>+0", MyParser.RULE_expr)
-   * val m: ParseTreeMatch = p.match(t)
-   * val id = m.get("ID")
-   * ```
-   */
-  public open fun compileParseTreePattern(pattern: String, patternRuleIndex: Int): ParseTreePattern {
-    val tokenSource = tokenStream.tokenSource
-
-    if (tokenSource is Lexer) {
-      return compileParseTreePattern(pattern, patternRuleIndex, tokenSource)
-    }
-
-    throw UnsupportedOperationException("Parser can't discover a lexer to use")
-  }
-
-  /**
-   * The same as [compileParseTreePattern] but specify a
-   * [Lexer] rather than trying to deduce it from this parser.
-   */
-  public open fun compileParseTreePattern(
-    pattern: String,
-    patternRuleIndex: Int,
-    lexer: Lexer,
-  ): ParseTreePattern {
-    val m = ParseTreePatternMatcher(lexer, this)
-    return m.compile(pattern, patternRuleIndex)
   }
 
   public open fun notifyErrorListeners(msg: String): Unit =
@@ -826,22 +779,4 @@ public abstract class Parser(input: TokenStream) : Recognizer<Token, ParserATNSi
     }
   }
 
-  /**
-   * @since 4.3
-   */
-  public fun setProfile(profile: Boolean) {
-    val interp = interpreter
-    val saveMode = interp.predictionMode
-
-    if (profile) {
-      if (interp !is ProfilingATNSimulator) {
-        interpreter = ProfilingATNSimulator(this)
-      }
-    } else if (interp is ProfilingATNSimulator) {
-      val sim = ParserATNSimulator(this, atn, interp.decisionToDFA, interp.sharedContextCache!!)
-      interpreter = sim
-    }
-
-    interpreter.predictionMode = saveMode
-  }
 }
