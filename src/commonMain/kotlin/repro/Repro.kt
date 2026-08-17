@@ -15,7 +15,7 @@ fun runRepro() {
             val result = ReproParser.parse(input)
             println("Parsed OK: $result")
         } catch (e: Throwable) {
-            println("EXCEPTION: ${e::class.simpleName}: ${e.message}")
+            println("EXCEPTION: ${e.stackTraceToString()}")
         }
     }
     println("(Reached end without a hard crash on this target/build type.)")
