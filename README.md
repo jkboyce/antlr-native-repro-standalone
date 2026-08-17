@@ -46,10 +46,17 @@ rebuild:
 | `"555"`     | succeeds | succeeds           | succeeds              |
 | `"5"`       | succeeds | succeeds           | succeeds              |
 
-Crash text (identical to the original):
+Full crash stack trace (`Repro.kt` prints `e.stackTraceToString()`):
 
 ```
-RuntimeException: Unexpected receiver type: kotlin.collections.ArrayList
+kotlin.RuntimeException: Unexpected receiver type: kotlin.collections.ArrayList
+    at 0   antlr-native-repro-standalone.kexe  ThrowInvalidReceiverTypeException + 303
+    at 1   antlr-native-repro-standalone.kexe  kfun:org.antlr.v4.kotlinruntime.atn.ParserATNSimulator#computeReachSet(...) + 4691
+    at 2   antlr-native-repro-standalone.kexe  kfun:org.antlr.v4.kotlinruntime.atn.ParserATNSimulator#execATNWithFullContext(...) + 643
+    at 3   antlr-native-repro-standalone.kexe  kfun:org.antlr.v4.kotlinruntime.atn.ParserATNSimulator#execATN(...) + 4207
+    at 4   antlr-native-repro-standalone.kexe  kfun:org.antlr.v4.kotlinruntime.atn.ParserATNSimulator#adaptivePredict(...) + 2615
+    at 5   antlr-native-repro-standalone.kexe  kfun:repro.generated.ReproParser#pattern(){}repro.generated.ReproParser.PatternContext + 3203
+    at 6   antlr-native-repro-standalone.kexe  kfun:repro#main(){} + 4943
 ```
 
 `src/commonMain/kotlin/repro/ReproParser.kt` still has the same
@@ -58,6 +65,25 @@ still makes the Release crash go away, confirming this is exercising the
 exact same code path (`ParserATNSimulator.computeReachSet`, reached via
 full-context/"full LL" prediction), not a different bug that happens to
 throw a similar-looking exception.
+
+## Kotlin version bisection: 2.2.20 vs. 2.3.21
+
+JetBrains suspects this is the same underlying issue as
+[KT-88544](https://youtrack.jetbrains.com/issue/KT-88544/K-N-ComputeTypesPass-drops-variable-values-coming-from-break-and-continue),
+which notes the bug wasn't present in Kotlin 2.2.20. Tested directly: with
+`build.gradle.kts`'s `kotlin("multiplatform")` version changed from
+`2.3.21` to `2.2.20` and nothing else touched (same vendored runtime
+source, same inputs, same targets), the Release build **no longer
+crashes** -- confirmed over 5 repeated runs of the built binary, not just
+one. Reverted back to 2.3.21 as the repo's default (its stated purpose is
+to reproduce the crash), but this is a real, repeatable data point: the
+regression window is between Kotlin 2.2.20 and 2.3.21, consistent with
+KT-88544.
+
+| Kotlin version | macOS arm64 Release |
+|-----------------|----------------------|
+| 2.2.20          | succeeds (5/5 runs)  |
+| 2.3.21          | **crashes**          |
 
 ## Running it
 
