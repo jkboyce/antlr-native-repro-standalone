@@ -89,15 +89,43 @@ Strumenta and contributors; this repo exists only to isolate a suspected
 Kotlin/Native compiler bug, not to fork or redistribute antlr-kotlin as a
 library.
 
-## What hasn't been done yet
+## Trimming
 
-This vendors the *entire* runtime as-is (~25k lines, though only a fraction
-is actually reachable from `main()` once Kotlin/Native's dead-code
-elimination runs at link time). It has not yet been trimmed down to a
-minimal standalone snippet -- that would mean deleting unused runtime
-subsystems (lexer DFA machinery, tree/visitor/listener generation, XPath
-support, etc.) file by file while re-testing after each cut, the same way
-[the grammar itself was
-minimized](https://github.com/jkboyce/antlr-native-repro/blob/main/antlr/Repro.g4)
-in the original repro. Worth doing if a smaller, more readable repro would
-help JetBrains triage faster; not done here yet.
+Started at the full vendored runtime (~25.3k lines, 173 files). Three
+rounds of whole-file deletion -- each verified to still compile and still
+reproduce the identical crash on a full clean rebuild before moving on --
+removed subsystems never reached by this repro's code path:
+
+1. Profiling (`ProfilingATNSimulator` and its info/event classes),
+   tree-pattern matching and XPath querying, ATN *serialization* (only the
+   *deserializer* is needed, since the ATN is baked in as a string
+   constant), DFA debug-string serializers, and interpreted-grammar support
+   (`ParserInterpreter`/`LexerInterpreter`, used only when a grammar is
+   loaded at runtime rather than code-generated).
+2. The lexer-action framework (`LexerSkipAction`, `LexerChannelAction`,
+   etc.) -- unreachable since the grammar has no `-> skip`/`-> channel`/
+   custom lexer commands.
+3. Dead tree-walker and collection-utility classes with zero remaining
+   references (`ParseTreeWalker`, `IterativeParseTreeWalker`, `MultiMap`,
+   `OrderedHashSet`, `ast/Node`).
+
+Result: **19.7k lines, 119 files** -- a ~22% reduction, with the crash,
+the per-input/per-target pattern, and the `FORCE_SLL_WORKAROUND` fix all
+still verified identical throughout.
+
+**Why it stops there for now:** the remaining bulk is concentrated in a
+handful of large, tightly-coupled files --
+[`ParserATNSimulator.kt`](src/commonMain/kotlin/org/antlr/v4/kotlinruntime/atn/ParserATNSimulator.kt)
+(2,345 lines -- this *is* the file containing `computeReachSet`/`closure()`,
+the actual crash mechanism), `PredictionContext.kt` (828),
+`LexerATNSimulator.kt` (784), `Parser.kt` (782), `DefaultErrorStrategy.kt`
+(756), `IntervalSet.kt` (723), `PredictionMode.kt` (608). Further cuts here
+mean editing the crash mechanism itself (e.g. removing `Transition`
+subclasses like `SetTransition`/`WildcardTransition`/`PredicateTransition`
+means editing `is`-checks inside `ParserATNSimulator.kt`'s `closure_()` and
+`getEpsilonTarget()`), which is a different risk category than deleting an
+unreferenced file -- real risk of inadvertently masking or altering the
+bug rather than just shrinking unrelated code around it. Whole-file
+deletion of anything still referenced from those core files has been
+exhausted; what's left needs careful method-level surgery with
+re-verification after each cut.
